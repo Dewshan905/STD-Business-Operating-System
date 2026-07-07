@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: std-postgres
+    environment:
+      POSTGRES_DB: std_business
+      POSTGRES_USER: std_admin
+      POSTGRES_PASSWORD: std_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - std_pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U std_admin -d std_business"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: std-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - std_redisdata:/data
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: std-api
+    environment:
+      NODE_ENV: development
+      API_PORT: 5088
+      DATABASE_URL: postgresql://std_admin:std_dev_password@postgres:5432/std_business?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ReplaceThisDevelopmentAccessSecretWithProductionSecret123
+      JWT_REFRESH_SECRET: ReplaceThisDevelopmentRefreshSecretWithProductionSecret123
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "5088:5088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: std-frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:5088/api
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  std_pgdata:
+  std_redisdata:
