@@ -663,6 +663,45 @@ function Dashboard({ role }: { role: string }) {
           </ResponsiveContainer>
         </div>
       </Panel>
+
+      {role === "OWNER" && data?.branchEarnings?.length ? (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold">
+            Shop Performance
+          </h2>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {data.branchEarnings.map((branch) => (
+              <div
+                key={branch.id}
+                className="rounded-md border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h3 className="font-semibold text-lg">
+                  {branch.name}
+                </h3>
+
+                <div className="mt-3">
+                  <p className="text-sm text-slate-500">
+                    Today's Sales
+                  </p>
+                  <p className="text-xl font-bold">
+                    {money(branch.todaySales)}
+                  </p>
+                </div>
+
+                <div className="mt-3">
+                  <p className="text-sm text-slate-500">
+                    Monthly Sales
+                  </p>
+                  <p className="text-xl font-bold text-green-600">
+                    {money(branch.monthSales)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
