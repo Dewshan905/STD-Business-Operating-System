@@ -33,6 +33,44 @@ export class DashboardService {
 
     const agricultureProfit = harvests.reduce((sum, item) => sum + Number(item.income) - Number(item.expenses), 0);
 
+    const branchSales =
+  scope === "all"
+    ? await this.prisma.branch.findMany({
+        select: {
+          id: true,
+          name: true,
+          sales: {
+            where: {
+              createdAt: {
+                gte: monthStart
+              }
+            },
+            select: {
+              netAmount: true,
+              createdAt: true
+            }
+          }
+        }
+      })
+    : [];
+
+    const branchEarnings = branchSales.map((branch) => {
+      const todayTotal = branch.sales
+        .filter((sale) => sale.createdAt >= today)
+        .reduce((sum, sale) => sum + Number(sale.netAmount), 0);
+
+      const monthTotal = branch.sales
+        .reduce((sum, sale) => sum + Number(sale.netAmount), 0);
+
+      return {
+        id: branch.id,
+        name: branch.name,
+        todaySales: todayTotal,
+        monthSales: monthTotal
+      };
+    });
+
+
     return {
       todaySales: todaySales._sum.netAmount ?? 0,
       monthSales: monthSales._sum.netAmount ?? 0,
@@ -42,6 +80,7 @@ export class DashboardService {
       unreadAlerts,
       rentalDue: rentalDue._sum.amount ?? 0,
       agricultureProfit,
+      branchEarnings,
       scope
     };
   }

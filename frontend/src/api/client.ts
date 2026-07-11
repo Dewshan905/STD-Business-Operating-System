@@ -70,6 +70,14 @@ export type OwnerDashboard = {
   unreadAlerts: number;
   rentalDue: number;
   agricultureProfit: number;
+
+  branchEarnings?: {
+    id: string;
+    name: string;
+    todaySales: number;
+    monthSales: number;
+  }[];
+
   scope?: "all" | "branch" | "own" | "none";
 };
 
